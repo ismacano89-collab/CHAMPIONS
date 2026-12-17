@@ -716,6 +716,7 @@ input[type=number]{width:58px;text-align:center;font-weight:800}
         <div class="uefa-prog-bar"><div class="uefa-prog-fill" id="pf" style="width:0%"></div></div>
         <span id="pp">0%</span>
       </div>
+      <span id="fbStatus" class="uefa-prog-pill" style="border:1px solid rgba(255,255,255,.15);color:#FCD34D">● Conectando...</span>
     </div>
     <div class="top-tools">
       <button id="btnAudio" onclick="toggleAudio()">Sonido: ON</button>
@@ -952,6 +953,7 @@ function load(){
 }
 function save(silent=true){
   localStorage.setItem(SK,JSON.stringify(state));
+  if(window._fbPush) window._fbPush(state);
   if(!silent) toast("Progreso guardado");
 }
 function toast(m){const e=document.getElementById("toast");e.textContent=m;e.classList.add("show");clearTimeout(window._tt);window._tt=setTimeout(()=>e.classList.remove("show"),2200)}
@@ -2944,6 +2946,73 @@ function vHistory(){
 window.addEventListener("DOMContentLoaded",()=>{
   state=load();applyCustom();init();render();
 });
+</script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDA7Iu77eNKg_K5pEtDvYb37R2z6wY0ejo",
+    authDomain: "champions-1a967.firebaseapp.com",
+    databaseURL: "https://champions-1a967-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "champions-1a967",
+    storageBucket: "champions-1a967.firebasestorage.app",
+    messagingSenderId: "67866017415",
+    appId: "1:67866017415:web:3e987a19de4cfdf1730222",
+    measurementId: "G-B5368Y11QH"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const stateRef = ref(db, "champions/estado");
+
+  const statusEl = document.getElementById("fbStatus");
+  const setStatus = (txt, color) => {
+    if (!statusEl) return;
+    statusEl.textContent = txt;
+    statusEl.style.color = color;
+  };
+
+  let isRemoteUpdate = false;
+
+  // Subir cambios a Firebase cuando tú o tu amigo simuláis/guardáis
+  window._fbPush = (newState) => {
+    if (isRemoteUpdate) return;
+    setStatus("● Sincronizando...", "#38BDF8");
+    set(stateRef, JSON.parse(JSON.stringify(newState)))
+      .then(() => setStatus("● En vivo", "#34D399"))
+      .catch((err) => {
+        console.error("Error Firebase:", err);
+        setStatus("● Sin conexión", "#F87171");
+      });
+  };
+
+  // Escuchar cambios en tiempo real
+  onValue(stateRef, (snapshot) => {
+    const data = snapshot.val();
+    if (!data) {
+      if (state && (state.matches?.length > 0 || state.hof?.length > 0)) {
+        window._fbPush(state);
+      } else {
+        setStatus("● En vivo", "#34D399");
+      }
+      return;
+    }
+    isRemoteUpdate = true;
+    try {
+      state = normalizeState(data);
+      localStorage.setItem(SK, JSON.stringify(state));
+      applyCustom();
+      init();
+      render();
+      setStatus("● En vivo", "#34D399");
+    } finally {
+      isRemoteUpdate = false;
+    }
+  }, (error) => {
+    console.error("Error lectura Firebase:", error);
+    setStatus("● Sin conexión", "#F87171");
+  });
 </script>
 </body>
 </html>
