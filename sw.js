@@ -1,4 +1,4 @@
-const CACHE = "ucl-manager-v13";
+const CACHE = "ucl-manager-v14";
 const ASSETS = ["./", "./index.html", "./data.js", "./manifest.json"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
