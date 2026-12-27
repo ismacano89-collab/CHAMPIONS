@@ -831,6 +831,7 @@ tbody tr{transition:background .12s ease}
 .badge,.tag{letter-spacing:.05em;text-transform:uppercase}
 .footer-note{max-width:1360px;margin:34px auto 90px;padding:18px 24px;color:var(--tx-mute);font-size:12px;text-align:center;border-top:1px solid rgba(255,255,255,.10)}
 .season-pill{display:inline-flex;gap:6px;align-items:center;background:rgba(245,208,97,.14);border:1px solid rgba(245,208,97,.45);color:#F5D061;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;letter-spacing:.08em}
+.crest{object-fit:contain;background:rgba(255,255,255,.92);border-radius:50%;padding:2px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
@@ -983,7 +984,7 @@ function crest(id,size=24){
   if(!crests[t.name] && IDS[t.name]) crests[t.name]=`https://media.api-sports.io/football/teams/${IDS[t.name]}.png`;
   const bg=["#FFE667","#FDE100","#FFD700"].includes(t.color)?"#0F172A":t.color;
   const st=`width:${size}px;height:${size}px`;
-  if(crests[t.name]) return `<img src="${crests[t.name]}" alt="" loading="lazy" decoding="async" class="crest" style="${st}" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex'"><span class="cfall" style="background:${bg};${st};display:none">${t.short}</span>`;
+  if(crests[t.name]) return `<img src="${crests[t.name]}" alt="" decoding="async" referrerpolicy="no-referrer" class="crest" style="${st}" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex'"><span class="cfall" style="background:${bg};${st};display:none">${t.short}</span>`;
   return `<span class="cfall" style="background:${bg};${st}">${t.short}</span>`;
 }
 function pk(a,b){return a<b?`${a}-${b}`:`${b}-${a}`}
