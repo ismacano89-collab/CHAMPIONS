@@ -8,6 +8,8 @@
 <meta property="og:title" content="UCL Manager">
 <meta property="og:description" content="Sorteo, fase de liga, eliminatorias y premios de la Champions en una sola página.">
 <meta property="og:type" content="website">
+<meta name="theme-color" content="#000D36">
+<link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%2300114E'/%3E%3Cpolygon points='50,18 58,40 82,40 63,54 70,78 50,63 30,78 37,54 18,40 42,40' fill='white'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -503,22 +505,55 @@ tr.zsep span{
 .nyon-slot.revealed{background:#0B1124;color:var(--tx);border-color:rgba(56,189,248,.45)}
 
 /* ===== BRACKET ELIMINATORIAS ===== */
-.bracket-wrap{overflow-x:auto;padding-bottom:12px}
-.bracket{display:grid;grid-template-columns:repeat(4,minmax(275px,1fr));gap:18px;align-items:center;min-width:1150px}
-.b-col{display:flex;flex-direction:column;gap:12px;justify-content:space-around;height:100%}
+.bracket-wrap{overflow-x:auto;padding:4px 2px 14px;scrollbar-width:thin}
+.bracket{display:grid;grid-template-columns:repeat(5,minmax(262px,1fr));gap:28px;align-items:stretch;min-width:1460px}
+.b-col{display:flex;flex-direction:column;gap:12px;justify-content:flex-start}
+.b-col .b-cards{flex:1;display:flex;flex-direction:column;gap:12px;justify-content:space-around}
 .b-head{
   text-align:center;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;
-  color:#fff;padding:10px;background:var(--uefa-blue);border:1px solid rgba(255,255,255,.16);border-radius:10px;margin-bottom:4px;
+  color:#fff;padding:10px;background:var(--uefa-blue);border:1px solid rgba(255,255,255,.16);border-radius:10px;
 }
+.b-head .b-sub{display:block;margin-top:2px;font-size:10px;font-weight:600;letter-spacing:.03em;text-transform:none;color:#BFDBFE}
+.b-head .b-actions{margin-top:6px;display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
 .b-card{
-  background:var(--surface);border:1px solid var(--card-bd);
-  border-radius:12px;padding:12px;box-shadow:var(--shadow-sm);
+  position:relative;background:var(--surface);border:1px solid var(--card-bd);
+  border-radius:12px;padding:11px 12px;box-shadow:var(--shadow-sm);
 }
+/* Conectores entre rondas */
+.b-col:not(:last-child) .b-card::after{
+  content:"";position:absolute;right:-29px;top:50%;width:28px;height:2px;
+  background:linear-gradient(90deg,rgba(56,189,248,.55),rgba(56,189,248,.12));
+}
+.b-col:not(:first-child) .b-card::before{
+  content:"";position:absolute;left:-5px;top:50%;width:8px;height:8px;margin-top:-4px;
+  border-radius:50%;background:var(--uefa-cyan);opacity:.55;
+}
+.b-card.live{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 1px rgba(56,189,248,.35),var(--shadow-sm)}
 .b-card.final-c{
   border:2px solid var(--uefa-cyan);
   background:linear-gradient(180deg, #0D193D, #090F24);
 }
+.b-card.b-empty{border-style:dashed;background:transparent;box-shadow:none;color:var(--tx-mute)}
+.b-top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}
+.b-num{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--tx-mute)}
+.b-team{
+  display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:9px;
+  border:1px solid transparent;font-size:13.5px;font-weight:600;
+}
+.b-team .b-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-team .b-agg{font-size:19px;font-weight:800;line-height:1;min-width:24px;text-align:right}
+.b-team .b-pen{font-size:10.5px;font-weight:700;color:#FBBF24;white-space:nowrap}
+.b-team.win{background:var(--gr-soft);border-color:rgba(52,211,153,.45);color:#fff}
+.b-team.win .b-agg{color:#34D399}
+.b-team.out{opacity:.5}
+.b-global{
+  display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:7px 0 2px;
+  font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#7DD3FC;
+}
+.b-global .b-pens{color:#FBBF24}
 .b-leg{margin-top:6px;padding:7px 9px;background:#060A17;border:1px solid var(--card-bd);border-radius:8px;font-size:12px}
+.b-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--tx-dim);margin:2px 0 10px}
+.b-legend b{color:#34D399}
 
 /* ===== PODIOS, PALMARÉS Y COEFICIENTE ===== */
 .podium-top{
@@ -749,6 +784,25 @@ h2,h3{letter-spacing:-.02em}
 #toast{border-radius:999px;background:linear-gradient(135deg,#1D5BFF,#00B2FF);color:#fff;font-weight:700;box-shadow:0 14px 34px rgba(0,178,255,.4)}
 .scroll-fab button{width:44px;height:44px;border-radius:999px;background:rgba(0,27,113,.85);backdrop-filter:blur(8px);border:1px solid rgba(56,189,248,.4);color:#fff}
 @media(max-width:760px){.hero-feature{flex-direction:column!important;align-items:flex-start!important}th,td{padding:8px 4px}}
+
+/* ===== Mejoras: tarjetas, móvil, claro, accesibilidad ===== */
+.mc{border-radius:18px;padding:14px 16px;margin-bottom:12px;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.10);box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.mc .nm{font-size:16px;font-weight:800}
+.mc .score{font-size:26px;font-weight:900;color:#F5D061;background:rgba(0,13,54,.65);border:1px solid rgba(245,208,97,.35);border-radius:12px;padding:4px 16px}
+.mc-vs{font-size:15px;font-weight:900;color:#7DD3FC;letter-spacing:.15em}
+.mc-events{margin-top:10px;padding-top:10px;border-top:1px dashed rgba(255,255,255,.14);font-size:12px;color:var(--tx-dim)}
+.live-min{font-size:34px;font-weight:900;color:#38BDF8}
+.live-goal{animation:goalpop .45s ease}
+@keyframes goalpop{0%{transform:scale(.92);opacity:0}100%{transform:scale(1);opacity:1}}
+body.light{--bg-page:#EEF3FF;--surface:#FFFFFF;--surface-elev:#F4F7FF;--surface-hover:#E7EEFF;--card-bd:rgba(0,27,113,.16);--card-bd-strong:rgba(0,27,113,.3);--tx:#0B1633;--tx-dim:#42507A;--tx-mute:#6B7AA8;background:linear-gradient(180deg,#DCE8FF,#EEF3FF 340px)}
+body.light .glass{background:rgba(255,255,255,.82)}
+body.light .mc{background:rgba(255,255,255,.9)}
+.clickable:focus-visible,.mini-fixture:focus-visible,.side-item:focus-visible{outline:2px solid #38BDF8;outline-offset:2px}
+@media(max-width:760px){
+  .nav-links{position:fixed;left:8px;right:8px;bottom:10px;z-index:60;background:rgba(0,13,54,.94);backdrop-filter:blur(14px);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+  body{padding-bottom:76px}
+  .mc .nm{font-size:13.5px}.mc .score{font-size:20px;padding:3px 10px}
+}
 </style>
 </head>
 <body>
@@ -766,6 +820,9 @@ h2,h3{letter-spacing:-.02em}
       <span id="fbStatus" class="uefa-prog-pill" style="border:1px solid rgba(255,255,255,.15);color:#FCD34D">● Conectando...</span>
     </div>
     <div class="top-tools">
+      <input id="globalSearch" type="text" list="globalSearchList" placeholder="Buscar equipo o jugador…" aria-label="Buscar equipo o jugador" style="width:190px;padding:6px 11px;font-size:12px" onchange="globalSearchGo(this.value)">
+      <datalist id="globalSearchList"></datalist>
+      <button id="btnTheme" onclick="toggleTheme()" aria-label="Cambiar modo claro u oscuro">Modo claro</button>
       <button id="btnAudio" onclick="toggleAudio()">Sonido: ON</button>
       <button onclick="openCalcModal()">Calculadora</button>
       <button onclick="simAll()">Simular pendientes</button>
@@ -838,6 +895,7 @@ h2,h3{letter-spacing:-.02em}
 <div id="tvRoot"></div>
 <div id="toast">Guardado</div>
 <script src="data.js"></script>
+<script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 <script>
 const SK="ucl_v3";
 const IDS={"Real Madrid":541,"FC Barcelona":529,"Atlético de Madrid":530,"Athletic Club":531,"Villarreal":533,"Liverpool":40,"Arsenal":42,"Manchester City":50,"Chelsea":49,"Tottenham":47,"Newcastle":34,"Inter de Milán":505,"Napoli":492,"Juventus":496,"Atalanta":499,"AC Milan":489,"Bayern München":157,"Bayer Leverkusen":168,"Borussia Dortmund":165,"Eintracht Frankfurt":169,"Paris Saint-Germain":85,"Olympique de Marsella":81,"AS Mónaco":91,"SL Benfica":211,"Sporting CP":228,"FC Porto":212,"PSV Eindhoven":197,"Ajax":194,"Feyenoord":196,"Club Brugge":569,"Union SG":1393,"Galatasaray":645,"Slavia Praga":560,"Olympiacos":553,"FC Copenhague":400,"Bodø/Glimt":664};
@@ -944,6 +1002,47 @@ function playChampionFanfare(){
     [659.25,0.22,0.03],[783.99,0.9,0]
   ],"triangle",0.09);
 }
+window.toggleTheme=()=>{
+  const light=document.body.classList.toggle("light");
+  try{localStorage.setItem("ucl_theme",light?"light":"dark")}catch(e){}
+  const b=document.getElementById("btnTheme"); if(b)b.textContent=light?"Modo oscuro":"Modo claro";
+};
+try{if(localStorage.getItem("ucl_theme")==="light"){document.body.classList.add("light");const b=document.getElementById("btnTheme");if(b)b.textContent="Modo oscuro"}}catch(e){}
+window.globalSearchGo=q=>{
+  q=(q||"").trim().toLowerCase(); if(!q)return;
+  const team=TEAMS.find(t=>t.name.toLowerCase()===q||t.short.toLowerCase()===q);
+  if(team){openClubProfile(team.id);return}
+  for(const t of TEAMS){const pl=(pMap[t.id]||[]).find(x=>x.name.toLowerCase()===q);if(pl){openClubProfile(t.id);toast(pl.name+" · "+t.name);return}}
+  toast("Sin resultados para esa búsqueda");
+};
+function fillGlobalSearch(){
+  const dl=document.getElementById("globalSearchList"); if(!dl||dl.children.length)return;
+  const opts=[];
+  TEAMS.forEach(t=>opts.push(t.name));
+  TEAMS.forEach(t=>(t.players||[]).forEach(n=>opts.push(n)));
+  dl.innerHTML=opts.map(o=>`<option value="${esc(o)}">`).join("");
+}
+document.addEventListener("keydown",e=>{
+  if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("clickable")){e.preventDefault();e.target.click()}
+});
+window.downloadStandingsPNG=()=>{
+  const st=standings(),cv=document.createElement("canvas");cv.width=900;cv.height=80+st.length*34;
+  const c=cv.getContext("2d");
+  c.fillStyle="#000D36";c.fillRect(0,0,cv.width,cv.height);
+  c.fillStyle="#F5D061";c.font="800 30px Inter, sans-serif";c.fillText("UEFA Champions League · Clasificación",36,48);
+  c.font="600 17px Inter, sans-serif";
+  st.forEach((r,i)=>{
+    const y=92+i*34;
+    c.fillStyle=r.pos<=8?"rgba(16,185,129,.25)":r.pos<=24?"rgba(245,158,11,.22)":"rgba(239,68,68,.18)";
+    c.fillRect(24,y-22,cv.width-48,30);
+    c.fillStyle="#FFFFFF";
+    c.fillText(r.pos+". "+r.team.name,40,y);
+    c.fillText("PJ "+r.pj+"  DG "+(r.dg>0?"+"+r.dg:r.dg),560,y);
+    c.fillStyle="#F5D061";c.font="900 19px Inter, sans-serif";c.fillText(r.pts+" pts",780,y);c.font="600 17px Inter, sans-serif";
+  });
+  const a=document.createElement("a");a.href=cv.toDataURL("image/png");a.download="clasificacion-champions.png";a.click();
+  toast("Clasificación descargada como imagen");
+};
 window.toggleAudio=()=>{
   soundOn=!soundOn;
   const b=document.getElementById("btnAudio");
@@ -2372,7 +2471,40 @@ function simMatch(m){
   m.events=ev;
 }
 
-window.simOne=id=>{const m=state.matches.find(x=>x.id===id);if(!m)return;simMatch(m);save();render()};
+window.simOne=id=>{
+  const m=state.matches.find(x=>x.id===id);if(!m)return;
+  const sim=JSON.parse(JSON.stringify(m));simMatch(sim);
+  const ht=tMap[m.homeId],at=tMap[m.awayId],root=document.getElementById("modal");
+  const evs=[...(sim.events||[])].sort((a,b)=>a.minute-b.minute);
+  let shown=0,hs=0,as=0,timer=null;
+  function draw(done){
+    root.innerHTML=`<div class="mbg"><div class="mod" style="max-width:560px;text-align:center">
+      <div style="font-size:11px;letter-spacing:.15em;font-weight:800;color:#7DD3FC">SIMULACIÓN EN DIRECTO · JORNADA ${m.round||""}</div>
+      <div class="row" style="justify-content:center;margin:16px 0">
+        <b>${esc(ht.name)}</b><span class="score" style="font-size:30px">${hs} - ${as}</span><b>${esc(at.name)}</b>
+      </div>
+      <div class="live-min">${done?"FINAL":shown<evs.length?"'"+evs[shown].minute:"'90"}</div>
+      <div style="text-align:left;margin:14px auto;max-width:420px;min-height:90px">
+        ${evs.slice(0,shown).map(e=>{const sc=pFlat[e.scorerId],as2=e.assistId?pFlat[e.assistId]:null;return `<div class="live-goal" style="padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.12)"><b>'${e.minute} ⚽ ${esc(sc?sc.name:"Gol")}</b> <span style="color:var(--tx-dim)">(${esc(tMap[e.teamId].short)}${as2?", asistencia de "+esc(as2.name):""})</span></div>`}).join("")||'<div style="color:var(--tx-dim)">Rueda el balón…</div>'}
+      </div>
+      <div class="row" style="justify-content:center">
+        ${done?'<button class="b-green" onclick="closeM()">Cerrar</button>':'<button onclick="skipLive()">Saltar al final</button>'}
+      </div>
+    </div></div>`;
+  }
+  function finish(){
+    if(timer)clearInterval(timer);
+    Object.assign(m,sim);save();render();draw(true);
+  }
+  window.skipLive=finish;
+  draw(false);
+  timer=setInterval(()=>{
+    if(shown>=evs.length){finish();return}
+    const e=evs[shown++]; if(e.teamId===m.homeId)hs++;else as++;
+    if(shown>=evs.length){draw(false);setTimeout(finish,650);clearInterval(timer)}
+    else draw(false);
+  },900);
+};
 window.simRound=r=>{snapshotState("Simular Jornada "+r);(state.matches||[]).filter(m=>m.round===r&&!m.played).forEach(simMatch);save();render()};
 window.simAll=()=>{
   if(!confirm("¿Simular todos los partidos pendientes? Podrás deshacerlo."))return;
@@ -2657,6 +2789,7 @@ window.tab=t=>{
 };
 
 function render(){
+  fillGlobalSearch();
   state=normalizeState(state);
   const played=(state.matches||[]).filter(m=>m.played).length;
   const pct=Math.round(played/144*100);
@@ -2706,6 +2839,7 @@ function vStandings(){
         <button class="b-sm ${stZone==='out'?'b-red':''}" onclick="setStZone('out')">25º-36º Eliminados</button>
       </div>
       <div class="row" style="margin:0">
+        <button class="b-sm" onclick="downloadStandingsPNG()" title="Descargar la clasificación como imagen">Imagen PNG</button>
         <input type="text" placeholder="Buscar club o país..." value="${esc(stQuery)}" oninput="setStQuery(this.value)" style="width:185px;padding:5px 11px;font-size:12px">
         ${state.ko.stage==="league"?`<button class="b-gold" ${inc?"disabled":""} onclick="genKO()">Generar Playoffs</button>`:'<span class="badge bg-g">Eliminatorias activas</span>'}
       </div>
@@ -2719,7 +2853,7 @@ function vStandings(){
         const showSep=stZone==="all" && !q;
         const sep=showSep && r.pos===9?'<tr class="zsep s1"><td colspan="11"><span>Corte Octavos Directos • Ronda Playoffs</span></td></tr>'
                  :showSep && r.pos===25?'<tr class="zsep s2"><td colspan="11"><span>Corte Playoffs • Eliminación</span></td></tr>':"";
-        return sep+`<tr class="clickable ${z}${top1}" onclick="openClubProfile(${r.id})"><td class="l"><span class="pos">${r.pos}</span></td>
+        return sep+`<tr class="clickable ${z}${top1}" tabindex="0" role="button" aria-label="Ver ficha del equipo" onclick="openClubProfile(${r.id})"><td class="l"><span class="pos">${r.pos}</span></td>
           <td class="l"><div class="tc">${crest(r.id)}<span>${esc(r.team.name)}</span>${tg}</div></td>
           <td>${r.pj}</td><td>${r.g}</td><td>${r.e}</td><td>${r.p}</td><td class="hide-sm">${r.gf}</td><td class="hide-sm">${r.gc}</td>
           <td style="font-weight:700;color:${r.dg>0?'#34D399':r.dg<0?'#F87171':'var(--tx-dim)'}">${r.dg>0?"+"+r.dg:r.dg}</td>
@@ -2888,8 +3022,27 @@ function vLeague(){
   return h;
 }
 
+function tieAgg(t){
+  let high=0,low=0,played=0;
+  (t.legs||[]).forEach(l=>{
+    if(!l.played)return;
+    played++;
+    if(l.homeId===t.highId){high+=l.homeScore;low+=l.awayScore}
+    else{high+=l.awayScore;low+=l.homeScore}
+  });
+  return {high,low,played,all:played===(t.legs||[]).length&&played>0};
+}
+
 function tieCard(t,k,ti,single){
-  const ta=tMap[t.highId],tb=tMap[t.lowId],w=tieWin(t);
+  const ta=tMap[t.highId],tb=tMap[t.lowId],w=tieWin(t),agg=tieAgg(t);
+  const penH=t.penHigh||0,penL=t.penLow||0,hasPens=penH>0||penL>0;
+  const needsPens=agg.all&&agg.high===agg.low;
+  const teamRow=(team,goals,pens,isWin,isOut)=>`<div class="b-team ${isWin?"win":isOut?"out":""}">
+      ${crest(team.id,26)}
+      <span class="b-name" title="${esc(team.name)}">${esc(team.name)}</span>
+      ${hasPens?`<span class="b-pen">pen. ${pens}</span>`:""}
+      <span class="b-agg">${agg.played?goals:"–"}</span>
+    </div>`;
   const legs=t.legs.map((l,li)=>{
     const ht=tMap[l.homeId],at=tMap[l.awayId];
     return `<div class="b-leg">
@@ -2908,18 +3061,32 @@ function tieCard(t,k,ti,single){
       </div>
     </div>`
   }).join("");
-  const pen=`<div class="row" style="margin:7px 0 0;font-size:11px;color:var(--tx-dim);justify-content:space-between">
-    <span>Penaltis:</span>
-    <div><input type="number" style="width:44px;padding:3px" min="0" value="${t.penHigh||0}" onchange="setPen('${k}',${ti},'penHigh',this.value)"> -
-    <input type="number" style="width:44px;padding:3px" min="0" value="${t.penLow||0}" onchange="setPen('${k}',${ti},'penLow',this.value)"></div>
-  </div>`;
-  return `<div class="b-card ${single?"final-c":""}">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
-      <div style="font-weight:700;font-size:12.5px">${crest(ta.id,20)}${esc(ta.short)} <span style="color:var(--tx-mute)">vs</span> ${esc(tb.short)} ${crest(tb.id,20)}</div>
-      ${w?`<span class="badge bg-g" style="font-size:9.5px">${esc(tMap[w].short)}</span>`:'<span class="badge bg-a" style="font-size:9.5px">En curso</span>'}
-    </div>
+  const pen=(needsPens||hasPens)?`<div class="row" style="margin:7px 0 0;font-size:11px;color:var(--tx-dim);justify-content:space-between">
+    <span>Penaltis (desempate):</span>
+    <div><input type="number" aria-label="Penaltis de ${esc(ta.short)}" style="width:44px;padding:3px" min="0" value="${penH}" onchange="setPen('${k}',${ti},'penHigh',this.value)"> -
+    <input type="number" aria-label="Penaltis de ${esc(tb.short)}" style="width:44px;padding:3px" min="0" value="${penL}" onchange="setPen('${k}',${ti},'penLow',this.value)"></div>
+  </div>`:"";
+  const status=w?`<span class="badge bg-g" style="font-size:9.5px">✓ ${esc(tMap[w].short)} clasificado</span>`
+    :needsPens?'<span class="badge bg-a" style="font-size:9.5px">A penaltis</span>'
+    :agg.played?'<span class="badge bg-a" style="font-size:9.5px">En curso</span>'
+    :'<span class="badge" style="font-size:9.5px;background:rgba(148,163,184,.15);color:var(--tx-dim);border:1px solid var(--card-bd)">Por jugar</span>';
+  const globalTxt=single?(agg.played?`Resultado ${agg.high}–${agg.low}`:"Partido único")
+    :agg.played?`Global ${agg.high}–${agg.low}`:"Ida y vuelta";
+  return `<div class="b-card ${single?"final-c":""} ${state.ko.stage===k?"live":""}">
+    <div class="b-top"><span class="b-num">${single?"La Final":"Cruce "+(ti+1)}</span>${status}</div>
+    ${teamRow(ta,agg.high,penH,w===ta.id,!!w&&w!==ta.id)}
+    ${teamRow(tb,agg.low,penL,w===tb.id,!!w&&w!==tb.id)}
+    <div class="b-global"><span>${globalTxt}</span>${hasPens?`<span class="b-pens">Penaltis ${penH}–${penL}</span>`:""}</div>
     ${legs}${pen}
   </div>`
+}
+
+function tiePlaceholder(single){
+  return `<div class="b-card b-empty ${single?"final-c":""}">
+    <div class="b-top"><span class="b-num">${single?"La Final":"Cruce"}</span><span class="badge" style="font-size:9.5px;background:rgba(148,163,184,.12);color:var(--tx-mute);border:1px solid var(--card-bd)">Por definir</span></div>
+    <div class="b-team"><span class="b-name">Por definir</span><span class="b-agg">–</span></div>
+    <div class="b-team"><span class="b-name">Por definir</span><span class="b-agg">–</span></div>
+  </div>`;
 }
 
 function vKO(){
@@ -2935,53 +3102,33 @@ function vKO(){
     </div>
   </div>`;
 
-  if(ko.po&&ko.po.length){
-    h+=`<div class="sec">
-      <div>Ronda Preliminar <span>Playoffs (9º - 24º)</span></div>
-      <div class="row" style="margin:0">
-        <button class="b-sim b-sm" onclick="openKODrawCeremony('po')">Ceremonia Sorteo</button>
-        ${ko.stage==="po"?`<button class="b-green" onclick="advPO()">Clasificar a Octavos →</button>`:""}
+  const rounds=[
+    {k:"po",title:"Playoffs",sub:"9º–24º · ida y vuelta",slots:8,
+     actions:`<button class="b-sm" style="padding:2px 8px;font-size:10px" onclick="openKODrawCeremony('po')">Sorteo</button>${ko.stage==="po"?`<button class="b-green b-sm" style="padding:2px 8px;font-size:10px" onclick="advPO()">Clasificar a Octavos →</button>`:""}`},
+    {k:"r16",title:"Octavos de Final",sub:"ida y vuelta",slots:8,
+     actions:`<button class="b-sm" style="padding:2px 8px;font-size:10px" onclick="openKODrawCeremony('r16')">Sorteo</button>${ko.stage==="r16"?`<button class="b-green b-sm" style="padding:2px 8px;font-size:10px" onclick="advKO('r16','qf')">Avanzar →</button>`:""}`},
+    {k:"qf",title:"Cuartos de Final",sub:"ida y vuelta",slots:4,
+     actions:`<button class="b-sm" style="padding:2px 8px;font-size:10px" onclick="openKODrawCeremony('qf')">Sorteo</button>${ko.stage==="qf"?`<button class="b-green b-sm" style="padding:2px 8px;font-size:10px" onclick="advKO('qf','sf')">Avanzar →</button>`:""}`},
+    {k:"sf",title:"Semifinales",sub:"ida y vuelta",slots:2,
+     actions:`<button class="b-sm" style="padding:2px 8px;font-size:10px" onclick="openKODrawCeremony('sf')">Sorteo</button>${ko.stage==="sf"?`<button class="b-green b-sm" style="padding:2px 8px;font-size:10px" onclick="advKO('sf','fin')">Avanzar →</button>`:""}`},
+    {k:"fin",title:"Gran Final",sub:"partido único",slots:1,
+     actions:ko.stage==="fin"?`<button class="b-green b-sm" style="padding:2px 8px;font-size:10px" onclick="finFinal()">Coronar Campeón</button>`:""}
+  ];
+
+  h+=`<div class="sec"><div>Cuadro de Eliminatorias <span>Road to the Final</span></div></div>`;
+  h+=`<div class="b-legend"><span><b>■</b> Clasificado a la siguiente ronda</span><span>El número grande es el <b style="color:#7DD3FC">global</b> del cruce</span><span>En móvil, desliza el cuadro de lado a lado →</span></div>`;
+  h+=`<div class="bracket-wrap"><div class="bracket">`;
+  for(const r of rounds){
+    const ties=ko[r.k]||[];
+    h+=`<div class="b-col">
+      <div class="b-head">${r.title}<span class="b-sub">${r.sub}</span>${ties.length&&r.actions?`<div class="b-actions">${r.actions}</div>`:""}</div>
+      <div class="b-cards">
+        ${ties.map((t,i)=>tieCard(t,r.k,i,r.k==="fin")).join("")}
+        ${Array.from({length:Math.max(0,r.slots-ties.length)},()=>tiePlaceholder(r.k==="fin")).join("")}
       </div>
     </div>`;
-    h+=`<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(265px,1fr))">${ko.po.map((t,i)=>tieCard(t,"po",i,false)).join("")}</div>`;
   }
-
-  if(ko.r16&&ko.r16.length){
-    h+=`<div class="sec"><div>Cuadro Eliminatorio <span>Road to the Final</span></div></div>`;
-    h+=`<div class="bracket-wrap"><div class="bracket">
-      <div class="b-col">
-        <div class="b-head">Octavos de Final
-          <div style="margin-top:5px;display:flex;justify-content:center;gap:4px">
-            <button class="b-sm" style="padding:2px 8px;font-size:10px" onclick="openKODrawCeremony('r16')">Sorteo</button>
-            ${ko.stage==="r16"?`<button class="b-green b-sm" style="padding:2px 8px;font-size:10px" onclick="advKO('r16','qf')">Avanzar →</button>`:""}
-          </div>
-        </div>
-        ${ko.r16.map((t,i)=>tieCard(t,"r16",i,false)).join("")}
-      </div>
-      <div class="b-col">
-        <div class="b-head">Cuartos de Final
-          ${ko.qf.length?`<div style="margin-top:5px;display:flex;justify-content:center;gap:4px">
-            <button class="b-sm" style="padding:2px 8px;font-size:10px" onclick="openKODrawCeremony('qf')">Sorteo</button>
-            ${ko.stage==="qf"?`<button class="b-green b-sm" style="padding:2px 8px;font-size:10px" onclick="advKO('qf','sf')">Avanzar →</button>`:""}
-          </div>`:""}
-        </div>
-        ${ko.qf.length?ko.qf.map((t,i)=>tieCard(t,"qf",i,false)).join(""):'<div class="b-card" style="text-align:center;color:var(--tx-dim);padding:30px">Por definir</div>'}
-      </div>
-      <div class="b-col">
-        <div class="b-head">Semifinales
-          ${ko.sf.length?`<div style="margin-top:5px;display:flex;justify-content:center;gap:4px">
-            <button class="b-sm" style="padding:2px 8px;font-size:10px" onclick="openKODrawCeremony('sf')">Sorteo</button>
-            ${ko.stage==="sf"?`<button class="b-green b-sm" style="padding:2px 8px;font-size:10px" onclick="advKO('sf','fin')">Avanzar →</button>`:""}
-          </div>`:""}
-        </div>
-        ${ko.sf.length?ko.sf.map((t,i)=>tieCard(t,"sf",i,false)).join(""):'<div class="b-card" style="text-align:center;color:var(--tx-dim);padding:30px">Por definir</div>'}
-      </div>
-      <div class="b-col">
-        <div class="b-head">Gran Final ${ko.stage==="fin"?`<br><button class="b-green b-sm" style="margin-top:5px" onclick="finFinal()">Coronar Campeón</button>`:""}</div>
-        ${ko.fin.length?tieCard(ko.fin[0],"fin",0,true):'<div class="b-card final-c" style="text-align:center;color:var(--tx-dim);padding:40px">Por definir</div>'}
-      </div>
-    </div></div>`;
-  }
+  h+=`</div></div>`;
   return h;
 }
 
@@ -3007,6 +3154,31 @@ function renderStatCard(title,list,cls,emptyTxt,unit=""){
   </div>`;
 }
 
+function advancedStats(){
+  const st=standings();
+  const played=state.matches.filter(m=>m.played);
+  const byGf=[...st].sort((a,b)=>b.gf-a.gf)[0];
+  const byGc=[...st].sort((a,b)=>a.gc-b.gc)[0];
+  const goalsByRound=[1,2,3,4,5,6,7,8].map(r=>played.filter(m=>m.round===r).reduce((x,m)=>x+m.homeScore+m.awayScore,0));
+  const maxG=Math.max(1,...goalsByRound);
+  const streaks=st.map(r=>{
+    let best=0,cur=0; r.form.forEach(f=>{cur=f==="W"?cur+1:0;best=Math.max(best,cur)});
+    return {team:r.team,best};
+  }).sort((a,b)=>b.best-a.best).slice(0,5);
+  return `<div class="glass" style="margin-top:14px">
+    <div class="sec" style="margin-top:0">Estadísticas avanzadas</div>
+    <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+      <div><b>Equipo más goleador</b><div style="color:var(--tx-dim)">${byGf?esc(byGf.team.name)+" · "+byGf.gf+" goles":"Sin datos"}</div></div>
+      <div><b>Equipo menos goleado</b><div style="color:var(--tx-dim)">${byGc?esc(byGc.team.name)+" · "+byGc.gc+" encajados":"Sin datos"}</div></div>
+      <div><b>Mejores rachas de victorias</b>${streaks.map(x=>`<div style="color:var(--tx-dim)">${esc(x.team.name)} · ${x.best} seguidas</div>`).join("")}</div>
+    </div>
+    <div style="margin-top:14px"><b>Goles por jornada</b>
+      <div style="display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:8px">
+        ${goalsByRound.map((g,i)=>`<div style="flex:1;text-align:center"><div title="Jornada ${i+1}: ${g} goles" style="height:${Math.round(g/maxG*84)}px;background:linear-gradient(180deg,#00B2FF,#1D5BFF);border-radius:8px 8px 0 0"></div><div style="font-size:11px;color:var(--tx-dim)">J${i+1}<br><b style="color:var(--tx)">${g}</b></div></div>`).join("")}
+      </div>
+    </div>
+  </div>`;
+}
 function vStats(){
   const {sc,as,mv,bo}=playerStats();
   return `<div class="sec" style="margin-top:0"><div>Premios Individuales y Estadísticas</div><span>UEFA Champions League</span></div>
@@ -3015,9 +3187,8 @@ function vStats(){
     ${renderStatCard("Bota de Oro",sc,"","Sin goles registrados.","goles")}
     ${renderStatCard("Máximos Asistentes",as,"","Sin asistencias registradas.","asist.")}
     ${renderStatCard("Ranking MVP",mv,"","Sin MVPs asignados.","MVPs")}
-  </div>`;
+  </div>` + advancedStats();
 }
-
 function vHistory(){
   const hof=state.hof||[];
   const ranking=getAllTimeRanking().slice(0,15);
