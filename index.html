@@ -799,7 +799,9 @@ body.light .glass{background:rgba(255,255,255,.82)}
 body.light .mc{background:rgba(255,255,255,.9)}
 .clickable:focus-visible,.mini-fixture:focus-visible,.side-item:focus-visible{outline:2px solid #38BDF8;outline-offset:2px}
 @media(max-width:760px){
-  .nav-links{position:fixed;left:8px;right:8px;bottom:10px;z-index:60;background:rgba(0,13,54,.94);backdrop-filter:blur(14px);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+  .nav-links{position:fixed;left:8px;right:8px;bottom:10px;z-index:300;background:rgba(0,13,54,.96);border:1px solid rgba(56,189,248,.35);border-radius:999px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.6);pointer-events:auto}
+  .nav-links button{padding:10px 14px;flex:none}
+  .scroll-fab{bottom:88px}
   body{padding-bottom:76px}
   .mc .nm{font-size:13.5px}.mc .score{font-size:20px;padding:3px 10px}
 }
@@ -1002,6 +1004,14 @@ function playChampionFanfare(){
     [659.25,0.22,0.03],[783.99,0.9,0]
   ],"triangle",0.09);
 }
+function placeNav(){
+  const nav=document.getElementById("nav"); if(!nav)return;
+  if(window.matchMedia("(max-width:760px)").matches){ if(nav.parentElement!==document.body)document.body.appendChild(nav); }
+  else{ const hi=document.querySelector("header .hi"),right=document.querySelector(".nav-right"); if(hi&&nav.parentElement!==hi)hi.insertBefore(nav,right); }
+}
+window.addEventListener("resize",placeNav);
+document.addEventListener("DOMContentLoaded",placeNav);
+placeNav();
 window.toggleTheme=()=>{
   const light=document.body.classList.toggle("light");
   try{localStorage.setItem("ucl_theme",light?"light":"dark")}catch(e){}
