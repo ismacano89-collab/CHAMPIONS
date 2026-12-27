@@ -764,11 +764,11 @@ input[type=number]{width:58px;text-align:center;font-weight:800}
 
     <div class="nav-links" id="nav">
       <button data-t="standings" class="active" onclick="tab('standings')">Clasificación</button>
-      <button data-t="league" onclick="tab('league')">Partidos</button>
-      <button data-t="draw" onclick="tab('draw')">Sorteos</button>
+      <button data-t="league" onclick="tab('league')">Fase de Liga</button>
+      <button data-t="draw" onclick="tab('draw')">Sorteo</button>
       <button data-t="ko" onclick="tab('ko')">Eliminatorias</button>
-      <button data-t="stats" onclick="tab('stats')">Premios y Datos</button>
-      <button data-t="history" onclick="tab('history')">Palmarés y Ranking</button>
+      <button data-t="stats" onclick="tab('stats')">Goleadores y Asistencias</button>
+      <button data-t="history" onclick="tab('history')">Historial y Plantillas</button>
     </div>
 
     <div class="nav-right">
@@ -2051,10 +2051,24 @@ window.openKODrawCeremony=(stageKey="po")=>{
 function rTeams(r){const s=new Set();(state.matches||[]).forEach(m=>{if(m.round===r){s.add(m.homeId);s.add(m.awayId)}});return s}
 function opps(tid){const s=new Set();(state.matches||[]).forEach(m=>{if(m.homeId===tid)s.add(m.awayId);if(m.awayId===tid)s.add(m.homeId)});return s}
 function ha(tid){let h=0,a=0;(state.matches||[]).forEach(m=>{if(m.homeId===tid)h++;if(m.awayId===tid)a++});return{h,a}}
+function potVs(tid,pot,atHome){
+  return (state.matches||[]).filter(m=>{
+    const opp=m.homeId===tid?m.awayId:m.awayId===tid?m.homeId:null;
+    if(opp===null||!tMap[opp]||tMap[opp].pot!==pot)return false;
+    if(atHome===undefined)return true;
+    return atHome?m.homeId===tid:m.awayId===tid;
+  }).length;
+}
+function drawPairOk(h,a){
+  if(!tMap[h]||!tMap[a]||tMap[h].country===tMap[a].country)return false;
+  if(potVs(h,tMap[a].pot)>=2||potVs(a,tMap[h].pot)>=2)return false;
+  if(potVs(h,tMap[a].pot,true)>=1||potVs(a,tMap[h].pot,false)>=1)return false;
+  return true;
+}
 window.setDR=r=>{dRound=r;dTeam=null;render()};
 window.selDT=id=>{if(rTeams(dRound).has(id))return;dTeam=dTeam===id?null:id;render()};
 window.addDM=(h,a,r)=>{
-  if(!tMap[h]||!tMap[a]||tMap[h].country===tMap[a].country)return;
+  if(!drawPairOk(h,a))return;
   if(rTeams(r).has(h)||rTeams(r).has(a)||opps(h).has(a))return;
   const ch=ha(h),ca=ha(a);if(ch.h>=4||ca.a>=4)return;
   const nid=state.matches.length?Math.max(...state.matches.map(m=>m.id))+1:1;
@@ -2681,7 +2695,7 @@ function vDraw(){
   if(dTeam){
     const st=tMap[dTeam], ca=ha(dTeam), op=opps(dTeam);
     const val=TEAMS.filter(t=>t.id!==dTeam&&t.country!==st.country&&!op.has(t.id)&&!rt.has(t.id)).map(t=>{
-      const cb=ha(t.id);return{t,canH:ca.h<4&&cb.a<4,canA:cb.h<4&&ca.a<4,cb}
+      const cb=ha(t.id);return{t,canH:ca.h<4&&cb.a<4&&drawPairOk(dTeam,t.id),canA:cb.h<4&&ca.a<4&&drawPairOk(t.id,dTeam),cb}
     }).filter(x=>x.canH||x.canA);
     selHtml=`<div class="glass" style="border:2px solid var(--uefa-cyan)">
       <div class="row" style="justify-content:space-between">
@@ -2702,7 +2716,7 @@ function vDraw(){
   return `<div class="glass">
     <div class="row" style="justify-content:space-between">
       <div><b style="font-size:16px">Sorteo Fase de Liga (Reglamento UEFA)</b>
-      <div style="font-size:12px;color:var(--tx-dim)">Protección por país • 8 rivales distintos • máx. 4 local / 4 visitante</div></div>
+      <div style="font-size:12px;color:var(--tx-dim)">Protección por país • 2 rivales de cada bombo, uno en casa y uno fuera • 4 local / 4 visitante</div></div>
       <div class="row" style="margin:0">
         <button class="b-blue" onclick="openNyonCeremony()">Ceremonia Nyon</button>
         <button class="b-sim" onclick="autoSort()">Sortear completo</button>
