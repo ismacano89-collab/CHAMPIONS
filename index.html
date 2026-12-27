@@ -1245,9 +1245,9 @@ window.UCL={
   m.events=m.events||[];m.events.push({minute:Math.max(1,Math.min(120,parseInt(o.minute,10)||1)),teamId:team.id,scorerId:scorer?scorer.id:"",assistId:assist?assist.id:null});
   if(m.homeId===team.id)m.homeScore=(m.homeScore||0)+1;else m.awayScore=(m.awayScore||0)+1;m.played=true;
   save();render();toast("Gol apuntado: "+(scorer?scorer.name:team.name));return{ok:true,match:m.id,scorer:scorer?scorer.name:null,assist:assist?assist.name:null}}catch(e){return{ok:false,error:String(e)}}},
- stats(){return playerStats()},standings(){return standings()}
+ stats(){return playerStats()},standings(){return standings()},teams(){return TEAMS.map(t=>({id:t.id,name:t.name,short:t.short,players:[...t.players]}))},team(name){const t=TEAMS.find(x=>x.name.toLowerCase().includes(String(name||"").toLowerCase()));return t?{id:t.id,name:t.name,short:t.short,players:[...t.players]}:null}
 };
-window.addEventListener("message",e=>{const d=e.data||{};if(d.type==="UCL_GOAL"){const r=window.UCL.addGoal(d);if(e.source)e.source.postMessage({type:"UCL_GOAL_RESULT",...r},"*")}});
+window.addEventListener("message",e=>{const d=e.data||{};if(d.type==="UCL_TEAMS"){if(e.source)e.source.postMessage({type:"UCL_TEAMS_RESULT",teams:window.UCL.teams()},"*")}else if(d.type==="UCL_GOAL"){const r=window.UCL.addGoal(d);if(e.source)e.source.postMessage({type:"UCL_GOAL_RESULT",...r},"*")}});
 function toast(m){const e=document.getElementById("toast");e.textContent=m;e.classList.add("show");clearTimeout(window._tt);window._tt=setTimeout(()=>e.classList.remove("show"),2200)}
 function manualSave(){save(false);render()}
 
