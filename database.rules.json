@@ -1,9 +1,12 @@
 {
   "rules": {
     "champions": {
-      "estado": {
-        ".read": "auth != null",
-        ".write": "auth != null"
+      "estado": { ".read": "auth != null", ".write": "auth != null" },
+      "salas": {
+        "$sala": {
+          "estado": { ".read": "auth != null", ".write": "auth != null" },
+          "$other": { ".read": false, ".write": false }
+        }
       },
       "$other": { ".read": false, ".write": false }
     },

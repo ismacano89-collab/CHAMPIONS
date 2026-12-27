@@ -4,6 +4,11 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>UEFA Champions League • Competition Manager</title>
+<meta name="description" content="Simulador de la UEFA Champions League: sorteo por bombos, fase de liga, eliminatorias, estadísticas y palmarés, con partida compartida en vivo.">
+<meta property="og:title" content="UCL Manager">
+<meta property="og:description" content="Sorteo, fase de liga, eliminatorias y premios de la Champions en una sola página.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%2300114E'/%3E%3Cpolygon points='50,18 58,40 82,40 63,54 70,78 50,63 30,78 37,54 18,40 42,40' fill='white'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -835,8 +840,10 @@ function init(){
   TEAMS.forEach(t=>{
     tMap[t.id]=t;
     pMap[t.id]=t.players.map((n,i)=>{
-      const obj={id:`${t.id}-p${i}`,name:n,teamId:t.id,short:t.short};
+      const slug=n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+      const obj={id:`${t.id}-${slug}`,name:n,teamId:t.id,short:t.short};
       pFlat[obj.id]=obj;
+      pFlat[`${t.id}-p${i}`]=obj;
       return obj;
     });
   });
@@ -989,18 +996,19 @@ function manualSave(){save(false);render()}
 function applyCustom(){if(!state.custom)return;TEAMS.forEach(t=>{if(state.custom[t.id])t.players=[...state.custom[t.id]]})}
 
 function standings(maxRound=8){
-  const tb=TEAMS.map(t=>({id:t.id,team:t,pj:0,g:0,e:0,p:0,gf:0,gc:0,dg:0,pts:0,form:[]}));
+  const tb=TEAMS.map(t=>({id:t.id,team:t,pj:0,g:0,e:0,p:0,gf:0,gc:0,dg:0,pts:0,form:[],agf:0,aw:0,opps:[]}));
   const mp={};tb.forEach(r=>mp[r.id]=r);
   const sorted=[...(state.matches||[])].filter(m=>m.played && (m.round||1)<=maxRound).sort((a,b)=>(a.round||0)-(b.round||0)||a.id-b.id);
   sorted.forEach(m=>{
     const h=mp[m.homeId],a=mp[m.awayId];if(!h||!a)return;
-    h.pj++;a.pj++;h.gf+=m.homeScore;h.gc+=m.awayScore;a.gf+=m.awayScore;a.gc+=m.homeScore;
+    h.pj++;a.pj++;h.gf+=m.homeScore;h.gc+=m.awayScore;a.gf+=m.awayScore;a.gc+=m.homeScore;a.agf+=m.awayScore;h.opps.push(a.id);a.opps.push(h.id);
     if(m.homeScore>m.awayScore){h.g++;h.pts+=3;a.p++;h.form.push("W");a.form.push("L")}
-    else if(m.homeScore<m.awayScore){a.g++;a.pts+=3;h.p++;a.form.push("W");h.form.push("L")}
+    else if(m.homeScore<m.awayScore){a.g++;a.aw++;a.pts+=3;h.p++;a.form.push("W");h.form.push("L")}
     else{h.e++;a.e++;h.pts++;a.pts++;h.form.push("D");a.form.push("D")}
   });
   tb.forEach(r=>r.dg=r.gf-r.gc);
-  tb.sort((x,y)=>y.pts-x.pts||y.dg-x.dg||y.gf-x.gf||x.team.name.localeCompare(y.team.name));
+  tb.forEach(r=>{r.oppPts=r.opps.reduce((x,id)=>x+(mp[id]?mp[id].pts:0),0);r.oppDg=r.opps.reduce((x,id)=>x+(mp[id]?mp[id].dg:0),0);r.oppGf=r.opps.reduce((x,id)=>x+(mp[id]?mp[id].gf:0),0)});
+  tb.sort((x,y)=>y.pts-x.pts||y.dg-x.dg||y.gf-x.gf||y.agf-x.agf||y.g-x.g||y.aw-x.aw||y.oppPts-x.oppPts||y.oppDg-x.oppDg||y.oppGf-x.oppGf||x.team.name.localeCompare(y.team.name));
   tb.forEach((r,i)=>r.pos=i+1);
   return tb;
 }
@@ -1770,34 +1778,90 @@ function renderHeroSection(){
 
 /* ===== Generación de Calendario Completo ===== */
 function buildFullSchedule(){
-  const ids=TEAMS.map(t=>t.id);
-  for(let att=0;att<300;att++){
-    const used=new Set(), rds=[]; let ok=true;
-    for(let r=0;r<8;r++){
-      const unm=new Set(ids), pairs=[];
-      function bt(){
-        if(!unm.size)return true;
-        let bu=null,bc=null;
-        for(const u of unm){
-          const cs=[...unm].filter(v=>v!==u&&tMap[u].country!==tMap[v].country&&!used.has(pk(u,v)));
-          if(!cs.length)return false;
-          if(!bc||cs.length<bc.length){bu=u;bc=cs;if(cs.length===1)break}
-        }
-        shuf(bc);unm.delete(bu);
-        for(const v of bc){unm.delete(v);pairs.push([bu,v]);if(bt())return true;pairs.pop();unm.add(v)}
-        unm.add(bu);return false;
+  // Reglamento UEFA: dos rivales de cada bombo (uno en casa y uno fuera),
+  // sin cruces entre equipos del mismo país, 4 partidos en casa y 4 fuera.
+  function matching(A,B,forbidden){
+    const matchB={};
+    function tryKuhn(u,seen){
+      for(const v of shuf([...B])){
+        if(seen.has(v.id)||forbidden.has(u.id+"-"+v.id)||u.country===v.country)continue;
+        seen.add(v.id);
+        if(!matchB[v.id]||tryKuhn(matchB[v.id],seen)){matchB[v.id]=u;return true}
       }
-      if(!bt()){ok=false;break}
-      pairs.forEach(([a,b])=>used.add(pk(a,b)));
-      rds.push(pairs);
+      return false;
     }
-    if(ok){
-      let id=1;const ms=[];
-      rds.forEach((rp,ri)=>rp.forEach(([a,b])=>ms.push({id:id++,round:ri+1,homeId:a,awayId:b,homeScore:0,awayScore:0,played:false,events:[]})));
-      const hc={},ac={};ids.forEach(x=>{hc[x]=0;ac[x]=0});ms.forEach(m=>{hc[m.homeId]++;ac[m.awayId]++});
-      ms.forEach(m=>{if((hc[m.homeId]>4||ac[m.awayId]>4)&&hc[m.awayId]<4&&ac[m.homeId]<4){const t=m.homeId;m.homeId=m.awayId;m.awayId=t;hc[t]--;hc[m.homeId]++;ac[m.awayId]--;ac[t]++}});
-      return ms;
+    for(const u of shuf([...A])) if(!tryKuhn(u,new Set())) return null;
+    return Object.entries(matchB).map(([bid,u])=>[u.id,+bid]);
+  }
+  function buildEdges(){
+    const edges=[];
+    for(let p=1;p<=4;p++){
+      const nodes=TEAMS.filter(t=>t.pot===p);
+      let cycle=null;
+      for(let att=0;att<800&&!cycle;att++){
+        const order=shuf([...nodes]);let ok=true;
+        for(let i=0;i<order.length;i++) if(order[i].country===order[(i+1)%order.length].country){ok=false;break}
+        if(ok)cycle=order;
+      }
+      if(!cycle)return null;
+      for(let i=0;i<cycle.length;i++)edges.push([cycle[i].id,cycle[(i+1)%cycle.length].id]);
+      for(let q=p+1;q<=4;q++){
+        const A=TEAMS.filter(t=>t.pot===p),B=TEAMS.filter(t=>t.pot===q);
+        let pair=null;
+        for(let att=0;att<200&&!pair;att++){
+          const m1=matching(A,B,new Set());if(!m1)continue;
+          const m2=matching(A,B,new Set(m1.map(([a,b])=>a+"-"+b)));if(!m2)continue;
+          pair=[...m1,...m2];
+        }
+        if(!pair)return null;
+        const adj={};pair.forEach(([a,b])=>{(adj[a]=adj[a]||[]).push(b);(adj[b]=adj[b]||[]).push(a)});
+        const seen=new Set();
+        for(const start of [...A,...B].map(t=>t.id)){
+          if(seen.has(start))continue;
+          let cur=start,prev=null;
+          do{seen.add(cur);const nxt=adj[cur].find(x=>x!==prev);edges.push([cur,nxt]);prev=cur;cur=nxt}while(cur!==start);
+        }
+      }
     }
+    return edges;
+  }
+  function perfectMatching(edges){
+    const adj={};edges.forEach((e,i)=>{(adj[e.h]=adj[e.h]||[]).push(i);(adj[e.a]=adj[e.a]||[]).push(i)});
+    const nodes=[...new Set(edges.flatMap(e=>[e.h,e.a]))];
+    const used=new Set(),chosen=[];
+    function bt(){
+      if(chosen.length===18)return true;
+      let bestOpts=null;
+      for(const n of nodes){
+        if(used.has(n))continue;
+        const opts=adj[n].filter(i=>!used.has(edges[i].h)&&!used.has(edges[i].a));
+        if(!opts.length)return false;
+        if(!bestOpts||opts.length<bestOpts.length){bestOpts=opts;if(opts.length===1)break}
+      }
+      for(const i of shuf([...bestOpts])){
+        used.add(edges[i].h);used.add(edges[i].a);chosen.push(i);
+        if(bt())return true;
+        used.delete(edges[i].h);used.delete(edges[i].a);chosen.pop();
+      }
+      return false;
+    }
+    return bt()?chosen.map(i=>edges[i]):null;
+  }
+  for(let trial=0;trial<200;trial++){
+    const edges=buildEdges();
+    if(!edges||edges.length!==144)continue;
+    let remaining=edges.map(([h,a])=>({h,a}));
+    const rounds=[];
+    for(let r=0;r<8;r++){
+      const pm=perfectMatching(remaining);
+      if(!pm)break;
+      rounds.push(pm);
+      const set=new Set(pm);remaining=remaining.filter(e=>!set.has(e));
+    }
+    if(rounds.length!==8)continue;
+    let id=1;const ms=[];
+    rounds.forEach((rp,ri)=>rp.forEach(e=>ms.push({id:id++,round:ri+1,homeId:e.h,awayId:e.a,homeScore:0,awayScore:0,played:false,events:[]})));
+    return ms;
   }
   return null;
 }
@@ -2025,6 +2089,9 @@ function tieWin(t){
 }
 window.genKO=()=>{
   if(state.matches.length<144){alert("Completa el sorteo primero.");return}
+  const pend=state.matches.filter(m=>!m.played).length;
+  if(pend){alert("Faltan "+pend+" partidos de la fase de liga por jugar.");return}
+  snapshotState("Generar playoffs");
   const st=standings().slice(0,24), po=[];
   for(let i=0;i<8;i++){
     const hi=st[8+i].id,lo=st[23-i].id;
@@ -2152,7 +2219,7 @@ const GK_SET = new Set([
 function isGoalkeeper(p, idx){
   if(!p) return true;
   if(GK_SET.has(p.name.toLowerCase().trim())) return true;
-  return idx < 2;
+  return idx < 3;
 }
 
 function pickWeightedPlayer(ps, excludeId="", allowGK=false){
@@ -2369,6 +2436,12 @@ window.addEv=tid=>{window._evs.push({teamId:tid,scorerId:"",assistId:""});window
 window.rmEv=i=>{window._evs.splice(i,1);window._rdM()};
 window.upEvName=(i,tid,f,val)=>{window._evs[i][f]=window._idByName(tid,val)};
 window.closeM=()=>{document.getElementById("modal").innerHTML="";editM=null};
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Escape")return;
+  const m=document.getElementById("modal"), tv=document.getElementById("tvRoot");
+  if(m&&m.innerHTML){m.innerHTML="";editM=null}
+  else if(tv&&tv.innerHTML){tv.innerHTML=""}
+});
 window.saveM=()=>{
   const m=editM.m;
   m.homeScore=parseInt(document.getElementById("ih").value)||0;
@@ -2523,7 +2596,7 @@ window.resetAll=()=>{
 window.tab=t=>{
   curTab=t;
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.t===t));
-  if(t==="ko") playAnthem();
+  if(t==="ko") /* himno solo bajo demanda */
   render();
 };
 
@@ -3004,7 +3077,9 @@ window.addEventListener("DOMContentLoaded",()=>{
   const app = initializeApp(firebaseConfig);
   try { await signInAnonymously(getAuth(app)); } catch(e) { console.warn("Auth anónima no disponible:", e); }
   const db = getDatabase(app);
-  const stateRef = ref(db, "champions/estado");
+  const sala=(new URLSearchParams(location.search).get("sala")||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,40);
+  const stateRef = ref(db, sala ? "champions/salas/"+sala+"/estado" : "champions/estado");
+  if(sala){const el=document.getElementById("fbStatus"); if(el) el.title="Sala: "+sala;}
 
   const statusEl = document.getElementById("fbStatus");
   const setStatus = (txt, color) => {
