@@ -907,7 +907,7 @@ tbody tr{transition:background .12s ease}
 <div id="tvRoot"></div>
 <div id="toast" role="status" aria-live="polite">Guardado</div>
 <script src="data.js"></script>
-<script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+<script>if("serviceWorker" in navigator&&location.protocol.startsWith("http")){let _r=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!_r){_r=true;location.reload()}});navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{})}</script>
 <script>
 const SK="ucl_v3";
 const IDS={"Real Madrid":541,"FC Barcelona":529,"Atlético de Madrid":530,"Athletic Club":531,"Villarreal":533,"Liverpool":40,"Arsenal":42,"Manchester City":50,"Chelsea":49,"Tottenham":47,"Newcastle":34,"Inter de Milán":505,"Napoli":492,"Juventus":496,"Atalanta":499,"AC Milan":489,"Bayern München":157,"Bayer Leverkusen":168,"Borussia Dortmund":165,"Eintracht Frankfurt":169,"Paris Saint-Germain":85,"Olympique de Marsella":81,"AS Mónaco":91,"SL Benfica":211,"Sporting CP":228,"FC Porto":212,"PSV Eindhoven":197,"Ajax":194,"Feyenoord":196,"Club Brugge":569,"Union SG":1393,"Galatasaray":645,"Slavia Praga":560,"Olympiacos":553,"FC Copenhague":400,"Bodø/Glimt":664};
