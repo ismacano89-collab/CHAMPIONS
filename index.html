@@ -1233,6 +1233,21 @@ function teamSheet(){const t=pickTeam("Ficha.");if(!t)return;const r=standings()
 function evoChart(){const t=pickTeam("Evolución.");if(!t)return;const pts=[1,2,3,4,5,6,7,8].map(j=>standings(j).find(y=>y.id===t.id)?.pos||36);const poly=pts.map((v,i)=>(40+i*105)+","+(20+(v-1)*10)).join(" ");showPanel("Evolución · "+t.name,`<svg viewBox="0 0 820 400" style="width:100%"><polyline points="${poly}" fill="none" stroke="#00B2FF" stroke-width="4"/>${pts.map((v,i)=>`<circle cx="${40+i*105}" cy="${20+(v-1)*10}" r="7" fill="#fff"/><text x="${32+i*105}" y="${12+(v-1)*10}" fill="#fff" font-size="15">${v}º</text><text x="${32+i*105}" y="395" fill="#94A3B8" font-size="14">J${i+1}</text>`).join("")}</svg>`)}
 function probs(){const left=(state.matches||[]).filter(m=>!m.played).length;const rows=standings().map(r=>{const max=r.pts+(8-r.pj)*3;const p8=Math.max(0,Math.min(100,Math.round((r.pts-8)/16*100)));const p24=Math.max(0,Math.min(100,Math.round((r.pts-2)/14*100)));return `<tr><td>${r.pos}º</td><td>${esc(nameById(r.id))}</td><td>${r.pts}</td><td>${left?Math.min(p8,99)+"%":"100%"}</td><td>${left?Math.min(p24,99)+"%":"100%"}</td></tr>`}).join("");showPanel("Probabilidades de clasificación",`<p>Estimación según puntos actuales y partidos restantes (${left}).</p><table style="width:100%"><tr><th>Pos</th><th>Equipo</th><th>Pts</th><th>Top 8</th><th>Playoff</th></tr>${rows}</table>`)}
 function compareTeams(){const a=pickTeam("Primer equipo.");if(!a)return;const b=pickTeam("Segundo equipo.");if(!b)return;const st=standings(),ra=st.find(x=>x.id===a.id),rb=st.find(x=>x.id===b.id);const row=(k,x,y)=>`<tr><td>${k}</td><td><b>${x}</b></td><td><b>${y}</b></td></tr>`;showPanel(a.name+" vs "+b.name,`<table style="width:100%"><tr><th></th><th>${esc(a.name)}</th><th>${esc(b.name)}</th></tr>${row("Posición",ra.pos+"º",rb.pos+"º")}${row("Puntos",ra.pts,rb.pts)}${row("Victorias",ra.g,rb.g)}${row("Empates",ra.e,rb.e)}${row("Derrotas",ra.p,rb.p)}${row("Goles a favor",ra.gf,rb.gf)}${row("Goles en contra",ra.gc,rb.gc)}${row("Diferencia",ra.dg,rb.dg)}</table>`)}
+
+/* API para conectar otro juego/pagina: window.UCL.addGoal(...) o postMessage {type:"UCL_GOAL",...} */
+function findPlayer(team,name){if(!team||!name)return null;const q=String(name).toLowerCase();return (pMap[team.id]||[]).find(x=>x.name.toLowerCase().includes(q))||null}
+window.UCL={
+ addGoal(o={}){try{const team=TEAMS.find(t=>t.name.toLowerCase().includes(String(o.team||"").toLowerCase()));if(!team)return{ok:false,error:"equipo no encontrado"};
+  const scorer=findPlayer(team,o.scorer),assist=o.assist?findPlayer(team,o.assist):null;
+  let m=(state.matches||[]).find(x=>x.played&&(x.homeId===team.id||x.awayId===team.id)&&(!o.opponent||nameById(x.homeId===team.id?x.awayId:x.homeId).toLowerCase().includes(String(o.opponent).toLowerCase())));
+  if(!m)m=(state.matches||[]).find(x=>x.homeId===team.id||x.awayId===team.id);
+  if(!m)return{ok:false,error:"sin partido"};
+  m.events=m.events||[];m.events.push({minute:Math.max(1,Math.min(120,parseInt(o.minute,10)||1)),teamId:team.id,scorerId:scorer?scorer.id:"",assistId:assist?assist.id:null});
+  if(m.homeId===team.id)m.homeScore=(m.homeScore||0)+1;else m.awayScore=(m.awayScore||0)+1;m.played=true;
+  save();render();toast("Gol apuntado: "+(scorer?scorer.name:team.name));return{ok:true,match:m.id,scorer:scorer?scorer.name:null,assist:assist?assist.name:null}}catch(e){return{ok:false,error:String(e)}}},
+ stats(){return playerStats()},standings(){return standings()}
+};
+window.addEventListener("message",e=>{const d=e.data||{};if(d.type==="UCL_GOAL"){const r=window.UCL.addGoal(d);if(e.source)e.source.postMessage({type:"UCL_GOAL_RESULT",...r},"*")}});
 function toast(m){const e=document.getElementById("toast");e.textContent=m;e.classList.add("show");clearTimeout(window._tt);window._tt=setTimeout(()=>e.classList.remove("show"),2200)}
 function manualSave(){save(false);render()}
 
