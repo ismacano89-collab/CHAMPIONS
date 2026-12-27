@@ -14,6 +14,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%2300114E'/%3E%3Cpolygon points='50,18 58,40 82,40 63,54 70,78 50,63 30,78 37,54 18,40 42,40' fill='white'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://media.api-sports.io">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -865,7 +867,7 @@ tbody tr{transition:background .12s ease}
 <!-- 2. CABECERA AZUL OFICIAL CON EMBLEMA COMPLETO UEFA CHAMPIONS LEAGUE -->
 <header>
   <div class="hi">
-    <div class="brand" onclick="tab('standings')" title="UEFA Champions League">
+    <div class="brand" role="button" tabindex="0" aria-label="Ir a la clasificación" onclick="tab('standings')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tab('standings')}" title="UEFA Champions League">
       <div class="ucl-logo-wrap">
         <svg viewBox="0 0 230 92" fill="none" xmlns="http://www.w3.org/2000/svg">
           <g transform="translate(83, 2)">
@@ -887,14 +889,14 @@ tbody tr{transition:background .12s ease}
       </div>
     </div>
 
-    <div class="nav-links" id="nav">
+    <nav class="nav-links" id="nav" aria-label="Secciones principales">
       <button data-t="standings" class="active" onclick="tab('standings')">Clasificación</button>
       <button data-t="league" onclick="tab('league')">Fase de Liga</button>
       <button data-t="draw" onclick="tab('draw')">Sorteo</button>
       <button data-t="ko" onclick="tab('ko')">Eliminatorias</button>
       <button data-t="stats" onclick="tab('stats')">Goleadores y Asistencias</button>
       <button data-t="history" onclick="tab('history')">Historial y Plantillas</button>
-    </div>
+    </nav>
 
     <div class="nav-right">
       <button class="btn-tv" onclick="openTVMode()">UEFA.tv</button>
@@ -920,7 +922,7 @@ tbody tr{transition:background .12s ease}
 
 <div id="modal"></div>
 <div id="tvRoot"></div>
-<div id="toast">Guardado</div>
+<div id="toast" role="status" aria-live="polite">Guardado</div>
 <script src="data.js"></script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 <script>
@@ -981,7 +983,7 @@ function crest(id,size=24){
   if(!crests[t.name] && IDS[t.name]) crests[t.name]=`https://media.api-sports.io/football/teams/${IDS[t.name]}.png`;
   const bg=["#FFE667","#FDE100","#FFD700"].includes(t.color)?"#0F172A":t.color;
   const st=`width:${size}px;height:${size}px`;
-  if(crests[t.name]) return `<img src="${crests[t.name]}" class="crest" style="${st}" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex'"><span class="cfall" style="background:${bg};${st};display:none">${t.short}</span>`;
+  if(crests[t.name]) return `<img src="${crests[t.name]}" alt="" loading="lazy" decoding="async" class="crest" style="${st}" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex'"><span class="cfall" style="background:${bg};${st};display:none">${t.short}</span>`;
   return `<span class="cfall" style="background:${bg};${st}">${t.short}</span>`;
 }
 function pk(a,b){return a<b?`${a}-${b}`:`${b}-${a}`}
@@ -1120,13 +1122,44 @@ function normalizeState(st){
   ns.ko.fin=ns.ko.fin||[];
   ns.ko.champ=ns.ko.champ||null;
 
+  const validIds=new Set(TEAMS.map(t=>t.id));
+  const clampScore=v=>{const n=parseInt(v,10);return Number.isFinite(n)?Math.max(0,Math.min(30,n)):0};
+  ns.matches=ns.matches.filter(m=>m&&validIds.has(m.homeId)&&validIds.has(m.awayId)&&m.homeId!==m.awayId).slice(0,144);
   ns.matches.forEach((m,i)=>{
-    if(!m.id) m.id=i+1;
-    if(m.played===undefined) m.played=false;
-    if(!Array.isArray(m.events)) m.events=[];
-    if(m.homeScore===undefined) m.homeScore=0;
-    if(m.awayScore===undefined) m.awayScore=0;
+    m.id=Number.isFinite(parseInt(m.id,10))?parseInt(m.id,10):i+1;
+    m.played=!!m.played;
+    m.round=Math.max(1,Math.min(8,parseInt(m.round,10)||1));
+    m.homeScore=clampScore(m.homeScore);
+    m.awayScore=clampScore(m.awayScore);
+    m.events=(Array.isArray(m.events)?m.events:[]).filter(e=>e&&validIds.has(e.teamId)).slice(0,40).map(e=>({
+      minute:Math.max(1,Math.min(120,parseInt(e.minute,10)||1)),
+      teamId:e.teamId,
+      scorerId:String(e.scorerId||"").slice(0,80),
+      assistId:e.assistId?String(e.assistId).slice(0,80):null
+    }));
+    if(m.mvpId!==undefined&&m.mvpId!==null)m.mvpId=String(m.mvpId).slice(0,80);
   });
+  const cleanCustom={};
+  if(ns.custom&&typeof ns.custom==="object"){
+    Object.keys(ns.custom).forEach(k=>{
+      const id=parseInt(k,10);
+      if(validIds.has(id)&&Array.isArray(ns.custom[k]))
+        cleanCustom[id]=ns.custom[k].filter(x=>typeof x==="string").map(x=>x.slice(0,60)).slice(0,40);
+    });
+  }
+  ns.custom=cleanCustom;
+  ns.hof=ns.hof.filter(e=>e&&typeof e==="object").slice(0,100);
+  ["po","r16","qf","sf","fin"].forEach(k=>{
+    ns.ko[k]=(Array.isArray(ns.ko[k])?ns.ko[k]:[]).filter(t=>t&&validIds.has(t.highId)&&validIds.has(t.lowId)).slice(0,8);
+    ns.ko[k].forEach(t=>{
+      t.penHigh=clampScore(t.penHigh);t.penLow=clampScore(t.penLow);
+      t.legs=(Array.isArray(t.legs)?t.legs:[]).filter(l=>l&&validIds.has(l.homeId)&&validIds.has(l.awayId)).slice(0,2);
+      t.legs.forEach(l=>{l.played=!!l.played;l.homeScore=clampScore(l.homeScore);l.awayScore=clampScore(l.awayScore);
+        l.events=(Array.isArray(l.events)?l.events:[]).filter(e=>e&&validIds.has(e.teamId)).slice(0,40);});
+    });
+  });
+  if(!validIds.has(ns.ko.champ))ns.ko.champ=null;
+  if(!["league","po","r16","qf","sf","fin","done"].includes(ns.ko.stage))ns.ko.stage="league";
   return ns;
 }
 
@@ -2789,7 +2822,7 @@ window.expJSON=()=>{
   a.href=u;a.download="champions_partida.json";a.click();URL.revokeObjectURL(u);toast("Archivo exportado");
 };
 window.impJSON=e=>{
-  const f=e.target.files[0];if(!f)return;
+  const f=e.target.files[0];if(!f)return;if(f.size>2000000){alert("Archivo demasiado grande");e.target.value="";return}
   const r=new FileReader();
   r.onload=ev=>{
     try{
