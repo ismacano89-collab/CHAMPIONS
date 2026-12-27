@@ -805,6 +805,13 @@ body.light .mc{background:rgba(255,255,255,.9)}
   body{padding-bottom:76px}
   .mc .nm{font-size:13.5px}.mc .score{font-size:20px;padding:3px 10px}
 }
+
+@media(max-width:760px){
+  .league-controls{position:sticky;top:0;z-index:40;background:rgba(0,13,54,.96);border-radius:14px;padding:10px}
+  .round-jump-bar{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;padding-bottom:2px}
+  .round-jump-bar button{flex:none}
+  .round-anchor{scroll-margin-top:150px}
+}
 </style>
 </head>
 <body>
@@ -1802,7 +1809,7 @@ window.cycleNews=d=>{
 /* ===== Carrusel Superior de Partidos ===== */
 function renderFixtureStrip(){
   const el=document.getElementById("fixtureStrip");
-  if(!state.matches || !state.matches.length){
+  if(curTab!=="standings" || !state.matches || !state.matches.length){
     el.innerHTML="";
     return;
   }
@@ -2794,8 +2801,8 @@ window.resetAll=()=>{
 window.tab=t=>{
   curTab=t;
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.t===t));
-  if(t==="ko") /* himno solo bajo demanda */
   render();
+  window.scrollTo({top:0,behavior:"instant"});
 };
 
 function render(){
