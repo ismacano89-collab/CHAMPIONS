@@ -9,6 +9,8 @@
 <meta property="og:description" content="Sorteo, fase de liga, eliminatorias y premios de la Champions en una sola página.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#000D36">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://media.api-sports.io; connect-src 'self' https://*.firebasedatabase.app wss://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; media-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%2300114E'/%3E%3Cpolygon points='50,18 58,40 82,40 63,54 70,78 50,63 30,78 37,54 18,40 42,40' fill='white'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -812,6 +814,21 @@ body.light .mc{background:rgba(255,255,255,.9)}
   .round-jump-bar button{flex:none}
   .round-anchor{scroll-margin-top:150px}
 }
+
+/* ===== Acabado profesional tipo competición oficial ===== */
+body{background:
+  radial-gradient(1100px 520px at 85% -120px,rgba(0,178,255,.28),transparent 60%),
+  radial-gradient(900px 480px at -10% 0,rgba(29,91,255,.35),transparent 55%),
+  linear-gradient(180deg,#000A2E,#000D36 420px,#01061F)}
+.sec{letter-spacing:.02em;text-transform:uppercase}
+.sec>div:first-child{font-family:'Plus Jakarta Sans',Inter,sans-serif;font-weight:800}
+table thead th{position:sticky;top:0;background:#00114E;z-index:2;text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+tbody tr{transition:background .12s ease}
+.mc{border-left:3px solid rgba(0,178,255,.55)}
+.mc.played{border-left-color:#F5D061}
+.badge,.tag{letter-spacing:.05em;text-transform:uppercase}
+.footer-note{max-width:1360px;margin:34px auto 90px;padding:18px 24px;color:var(--tx-mute);font-size:12px;text-align:center;border-top:1px solid rgba(255,255,255,.10)}
+.season-pill{display:inline-flex;gap:6px;align-items:center;background:rgba(245,208,97,.14);border:1px solid rgba(245,208,97,.45);color:#F5D061;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:800;letter-spacing:.08em}
 </style>
 </head>
 <body>
@@ -893,6 +910,7 @@ body.light .mc{background:rgba(255,255,255,.9)}
 
 <!-- 5. CONTENIDO PRINCIPAL EN MODO OSCURO -->
 <main id="main"></main>
+<footer class="footer-note">UCL Manager · Temporada 2026/27 · Proyecto de aficionado sin afiliación con la UEFA. Los escudos pertenecen a sus clubes.</footer>
 
 <!-- BOTONES FLOTANTES PARA SALTAR POR JORNADAS / SECCIONES -->
 <div class="scroll-fab" aria-label="Salto rápido por jornada">
