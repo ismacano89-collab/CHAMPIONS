@@ -722,6 +722,7 @@ input[type=number]{width:58px;text-align:center;font-weight:800}
       <button id="btnAudio" onclick="toggleAudio()">Sonido: ON</button>
       <button onclick="openCalcModal()">Calculadora</button>
       <button onclick="simAll()">Simular pendientes</button>
+      <button onclick="undoLast()" title="Restaurar la copia anterior a la última acción grande">Deshacer</button>
       <button class="t-accent" onclick="manualSave()">Guardar</button>
       <button onclick="expJSON()">Exportar</button>
       <button onclick="document.getElementById('impF').click()">Importar</button>
@@ -902,7 +903,7 @@ window.toggleAudio=()=>{
   if(soundOn) beepDraw(true);
 };
 
-function defState(){return{matches:[],ko:{stage:"league",po:[],r16:[],qf:[],sf:[],fin:[],champ:null},custom:{},hof:[]}}
+function defState(){return{matches:[],ko:{stage:"league",po:[],r16:[],qf:[],sf:[],fin:[],champ:null},custom:{},hof:[],_updatedAt:0,_clientId:""}}
 
 function normalizeState(st){
   if(!st||typeof st!=="object") return defState();
@@ -910,7 +911,9 @@ function normalizeState(st){
     matches:Array.isArray(st.matches)?st.matches:[],
     ko:st.ko?JSON.parse(JSON.stringify(st.ko)):null,
     custom:st.custom||{},
-    hof:Array.isArray(st.hof)?st.hof:[]
+    hof:Array.isArray(st.hof)?st.hof:[],
+    _updatedAt:st._updatedAt||0,
+    _clientId:st._clientId||""
   };
   if(!ns.ko && st.knockout){
     const k=st.knockout;
@@ -951,11 +954,35 @@ function load(){
   }catch(e){}
   return defState();
 }
+const CLIENT_ID=Math.random().toString(36).slice(2,10);
 function save(silent=true){
+  state._updatedAt=Date.now();
+  state._clientId=CLIENT_ID;
   localStorage.setItem(SK,JSON.stringify(state));
   if(window._fbPush) window._fbPush(state);
   if(!silent) toast("Progreso guardado");
 }
+const BK="ucl_v3_backups";
+function snapshotState(label){
+  try{
+    const stack=JSON.parse(localStorage.getItem(BK)||"[]");
+    stack.push({label:label||"Copia",at:new Date().toISOString(),state:JSON.parse(JSON.stringify(state))});
+    while(stack.length>10) stack.shift();
+    localStorage.setItem(BK,JSON.stringify(stack));
+  }catch(e){}
+}
+window.undoLast=()=>{
+  let stack=[];
+  try{stack=JSON.parse(localStorage.getItem(BK)||"[]")}catch(e){}
+  if(!stack.length){toast("No hay copia anterior");return}
+  const last=stack[stack.length-1];
+  if(!confirm("¿Deshacer y volver a la copia anterior a: "+last.label+"?"))return;
+  stack.pop();
+  try{localStorage.setItem(BK,JSON.stringify(stack))}catch(e){}
+  state=normalizeState(last.state);
+  applyCustom();init();save();render();
+  toast("Restaurado: "+last.label);
+};
 function toast(m){const e=document.getElementById("toast");e.textContent=m;e.classList.add("show");clearTimeout(window._tt);window._tt=setTimeout(()=>e.classList.remove("show"),2200)}
 function manualSave(){save(false);render()}
 
@@ -1600,7 +1627,7 @@ function renderNewsTicker(){
   const idx=newsIdx % items.length;
   return `<div class="news-bar">
     <span class="news-tag">UEFA NEWS</span>
-    <div class="news-track"><div class="news-item">${items[idx]}</div></div>
+    <div class="news-track"><div class="news-item">${esc(items[idx])}</div></div>
     <div class="news-nav">
       <button onclick="cycleNews(-1)" title="Anterior">‹</button>
       <button onclick="cycleNews(1)" title="Siguiente">›</button>
@@ -1776,6 +1803,7 @@ function buildFullSchedule(){
 }
 
 function autoSort(){
+  snapshotState("Sortear completo");
   const ms=buildFullSchedule();
   if(!ms){alert("No se pudo generar el sorteo. Inténtalo otra vez.");return}
   state.matches=ms;state.ko=defState().ko;save();render();
@@ -2048,6 +2076,7 @@ window.finFinal=()=>{
 window.setPen=(k,idx,f,v)=>{state.ko[k][idx][f]=Math.max(0,parseInt(v)||0);save();render()};
 
 window.archiveSeason=()=>{
+  snapshotState("Archivar temporada");
   const ko=state.ko;
   if(!ko||!ko.champ) return;
   const fin=ko.fin[0], leg=fin.legs[0];
@@ -2079,6 +2108,7 @@ window.archiveSeason=()=>{
 };
 window.delHof=id=>{
   if(!confirm("¿Eliminar esta edición del palmarés?")) return;
+  snapshotState("Eliminar edición del palmarés");
   state.hof=(state.hof||[]).filter(x=>x.id!==id);
   save();render();
 };
@@ -2220,8 +2250,10 @@ function simMatch(m){
 }
 
 window.simOne=id=>{const m=state.matches.find(x=>x.id===id);if(!m)return;simMatch(m);save();render()};
-window.simRound=r=>{(state.matches||[]).filter(m=>m.round===r&&!m.played).forEach(simMatch);save();render()};
+window.simRound=r=>{snapshotState("Simular Jornada "+r);(state.matches||[]).filter(m=>m.round===r&&!m.played).forEach(simMatch);save();render()};
 window.simAll=()=>{
+  if(!confirm("¿Simular todos los partidos pendientes? Podrás deshacerlo."))return;
+  snapshotState("Simular pendientes");
   if(state.matches.length<144){alert("Completa el sorteo primero.");return}
   const pend=state.matches.filter(m=>!m.played);
   if(!pend.length){alert("No hay pendientes.");return}
@@ -2466,6 +2498,11 @@ window.impJSON=e=>{
   r.onload=ev=>{
     try{
       const parsed=JSON.parse(ev.target.result);
+      if(!parsed||typeof parsed!=="object"||!Array.isArray(parsed.matches)||parsed.matches.length>144) throw new Error("Archivo no válido: falta la lista de partidos");
+      const validIds=new Set(TEAMS.map(t=>t.id));
+      if(parsed.matches.some(m=>!m||!validIds.has(m.homeId)||!validIds.has(m.awayId))) throw new Error("Archivo no válido: hay equipos desconocidos");
+      if(!confirm("Importar sustituye la partida actual para todos. ¿Seguir? Podrás deshacerlo."))return;
+      snapshotState("Importar partida");
       state=normalizeState(parsed);
       applyCustom();init();save();render();toast("Partida importada");
     }catch(err){alert("Error: "+err.message)}
@@ -2474,6 +2511,7 @@ window.impJSON=e=>{
 };
 window.resetAll=()=>{
   if(!confirm("¿Iniciar nueva temporada? (El Palmarés histórico, Coeficiente UEFA y plantillas se conservan)"))return;
+  snapshotState("Nueva temporada");
   const keepHof=state.hof||[];
   const keepCustom=state.custom||{};
   state=defState();
@@ -2595,7 +2633,7 @@ function vDraw(){
       <div class="row" style="margin:0">
         <button class="b-blue" onclick="openNyonCeremony()">Ceremonia Nyon</button>
         <button class="b-sim" onclick="autoSort()">Sortear completo</button>
-        <button class="b-red" onclick="if(confirm('¿Vaciar sorteo?')){state.matches=[];state.ko=defState().ko;save();render()}">Vaciar</button>
+        <button class="b-red" onclick="if(confirm('¿Vaciar sorteo?')){snapshotState('Vaciar sorteo');state.matches=[];state.ko=defState().ko;save();render()}">Vaciar</button>
       </div>
     </div>
   </div>
@@ -2950,6 +2988,7 @@ window.addEventListener("DOMContentLoaded",()=>{
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDA7Iu77eNKg_K5pEtDvYb37R2z6wY0ejo",
@@ -2963,6 +3002,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   };
 
   const app = initializeApp(firebaseConfig);
+  try { await signInAnonymously(getAuth(app)); } catch(e) { console.warn("Auth anónima no disponible:", e); }
   const db = getDatabase(app);
   const stateRef = ref(db, "champions/estado");
 
